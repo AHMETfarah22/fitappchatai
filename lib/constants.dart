@@ -94,3 +94,9 @@ class AppRadius {
   static const double xl = 24;
   static const double full = 100;
 }
+
+class AppConfig {
+  static const String geminiApiKey = 'AIzaSyC-PcsOyopiJBI-UMEFHAc6gQ5fqbhySFs';
+  static const String openRouterApiKey = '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';
+  static const String openRouterUrl = 'https://openrouter.ai/api/v1/chat/completions';
+}

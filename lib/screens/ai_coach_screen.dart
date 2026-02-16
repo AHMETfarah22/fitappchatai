@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
 import '../constants.dart';
-import '../widgets/custom_button.dart';
+import '../services/openrouter_service.dart';
 
 class AICoachScreen extends StatefulWidget {
   const AICoachScreen({Key? key}) : super(key: key);
@@ -11,7 +10,7 @@ class AICoachScreen extends StatefulWidget {
 }
 
 class ChatMessage {
-  final String text;
+  String text;
   final bool isUser;
 
   ChatMessage({required this.text, required this.isUser});
@@ -24,9 +23,7 @@ class _AICoachScreenState extends State<AICoachScreen> {
   bool _isLoading = false;
 
   // TODO: Use a secure way to store API key
-  static const String _apiKey = 'AIzaSyC-PcsOyopiJBI-UMEFHAc6gQ5fqbhySFs';
-  late final GenerativeModel _model;
-  late final ChatSession _chatSession;
+  late final OpenRouterService _aiService;
 
   @override
   void initState() {
@@ -40,12 +37,7 @@ class _AICoachScreenState extends State<AICoachScreen> {
   }
 
   void _initModel() {
-    _model = GenerativeModel(
-      model: 'gemini-1.5-flash',
-      apiKey: _apiKey,
-      systemInstruction: Content.text('Sen profesyonel, motive edici ve bilgili bir diyetisyen ve spor koçusun. Kullanıcının sorularına kısa, net ve uygulanabilir tavsiyelerle yanıt ver. Türkçe konuş.'),
-    );
-     _chatSession = _model.startChat();
+    _aiService = OpenRouterService();
   }
 
   Future<void> _sendMessage() async {
@@ -62,14 +54,23 @@ class _AICoachScreenState extends State<AICoachScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
 
     try {
-      final response = await _chatSession.sendMessage(Content.text(text));
-      final responseText = response.text;
+      // Create placeholder for AI response
+      final aiMessage = ChatMessage(text: "", isUser: false);
+      setState(() {
+        _messages.add(aiMessage);
+      });
 
-      if (responseText != null) {
+      // Listen to the stream and update UI in real-time
+      await for (final chunk in _aiService.getChatStream(text)) {
         if (mounted) {
           setState(() {
-            _messages.add(ChatMessage(text: responseText, isUser: false));
+            aiMessage.text += chunk;
           });
+          // Scroll as new content arrives
+          if (_scrollController.hasClients && 
+              _scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 50) {
+             _scrollToBottom();
+          }
         }
       }
     } catch (e) {
